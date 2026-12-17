@@ -186,9 +186,14 @@ void main(){
   if(float(i)>=uSteps)break;
   t+=stepSize;
   float val=field(uOrigin+rd*t);
-  if(val>0.0 && prev<=0.0){
+  if(val*prev<=0.0){
    float lo=tPrev,hi=t;
-   for(int j=0;j<9;j++){float mid=(lo+hi)*.5;if(field(uOrigin+rd*mid)>0.0)hi=mid;else lo=mid;}
+   float startSign=prev;
+   for(int j=0;j<9;j++){
+    float mid=(lo+hi)*.5;
+    float midValue=field(uOrigin+rd*mid);
+    if(midValue*startSign>0.0)lo=mid;else hi=mid;
+   }
    hit=(lo+hi)*.5;break;
   }
   tPrev=t;prev=val;
