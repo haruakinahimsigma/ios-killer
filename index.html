@@ -74,6 +74,10 @@ select{width:100%}
   <div class="control"><div class="control-head"><label for="quality">Resolution scale</label><span class="value" id="qualityV">0.70×</span></div><input id="quality" type="range" min=".35" max="1.25" step=".05" value=".7"></div>
   <label class="switch"><span>Auto rotate</span><input id="rotate" type="checkbox" checked></label>
   <label class="switch"><span>Show performance HUD</span><input id="showStats" type="checkbox" checked></label>
+  <h2>Overload test</h2>
+  <div class="control"><div class="control-head"><span>Extra render passes</span><span class="value" id="burstV">2</span></div><input id="burst" type="range" min="1" max="3" step="1" value="2"></div>
+  <div class="row"><button id="overload" class="primary">10s OVERLOAD</button><button id="kill" style="background:#7c202b;border-color:#b94b59">KILL SWITCH</button></div>
+  <div class="note">Local-only graphics benchmark. Limited to 3 extra passes and automatically stops after 10 seconds. Kill Switch immediately stops the test and pauses rendering.</div>
   <h2>Performance</h2>
   <div class="stats">
     <div class="stat"><small>FPS</small><strong id="fps2">--</strong></div>
@@ -209,7 +213,7 @@ try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,v
 gl.useProgram(program);
 const loc={};['aPos','uOrigin','uRight','uUp','uForward','uAspect','uTanHalf','uPower','uIter','uTime','uSteps','uColorFreq','uLight','uMode','uPalette'].forEach(k=>loc[k]=gl.getUniformLocation(program,k));
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);const ap=gl.getAttribLocation(program,'aPos');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
-let yaw=2.8,pitch=.4,zoom=1.6,center=[0,0,0],drag=null,paused=false,frame=0,last=performance.now(),fps=0,frameTimes=[],benchUntil=0,quality=.7;
+let yaw=2.8,pitch=.4,zoom=1.6,center=[0,0,0],drag=null,paused=false,frame=0,last=performance.now(),fps=0,frameTimes=[],benchUntil=0,quality=.7,overloadUntil=0,extraPasses=0;
 const histories={cpu:[],gpu:[],ram:[]};
 const memoryAPI=performance&&performance.memory;
 function addSample(key,value){if(!Number.isFinite(value))return;histories[key].push(value);if(histories[key].length>90)histories[key].shift();}
@@ -259,13 +263,13 @@ function draw(now){
  gl.uniform1f(loc.uAspect,w/h);gl.uniform1f(loc.uTanHalf,.72);gl.uniform1f(loc.uPower,+$('power').value);gl.uniform1f(loc.uIter,+$('iters').value);
  gl.uniform1f(loc.uTime,now*.001);gl.uniform1f(loc.uSteps,+$('steps').value);gl.uniform1f(loc.uColorFreq,+$('colorSpeed').value);gl.uniform1f(loc.uLight,+$('light').value);
  gl.uniform1i(loc.uMode,+$('preset').value);gl.uniform1i(loc.uPalette,+$('palette').value);
- const submitStart=performance.now();gl.drawArrays(gl.TRIANGLES,0,6);lastSubmitMs=performance.now()-submitStart;
+ const submitStart=performance.now();gl.drawArrays(gl.TRIANGLES,0,6);\n if(overloadUntil>performance.now()){const saved=c.origin.slice();for(let i=0;i<extraPasses;i++){const k=i+1;gl.uniform3fv(loc.uOrigin,[saved[0]+Math.sin(k*2.1)*.025,saved[1]+Math.cos(k*1.7)*.025,saved[2]+Math.sin(k*.9)*.025]);gl.drawArrays(gl.TRIANGLES,0,6);}gl.uniform3fv(loc.uOrigin,saved);}\n lastSubmitMs=performance.now()-submitStart;
 }
 function loop(now){
  if(!paused){if($('rotate').checked&&!drag)yaw+=.0025;draw(now);}
  const dt=now-last;last=now;frame++;frameTimes.push(dt);if(frameTimes.length>60)frameTimes.shift();
  if(now-(window._fpsAt||0)>500){updateMonitors(dt);fps=Math.round(1000/(frameTimes.reduce((a,b)=>a+b,0)/Math.max(1,frameTimes.length)));$('fps').textContent=fps+' FPS';$('fps2').textContent=fps;$('frame').textContent=(dt||0).toFixed(1)+' ms';$('ms2').textContent=(dt||0).toFixed(1)+' ms';window._fpsAt=now;}
- if(benchUntil&&now>benchUntil){benchUntil=0;$('bench').textContent='15s TEST';toast('Test finished · '+fps+' FPS average window');}
+ if(benchUntil&&now>benchUntil){benchUntil=0;$('bench').textContent='15s TEST';toast('Test finished · '+fps+' FPS average window');}\n if(overloadUntil&&now>=overloadUntil){overloadUntil=0;extraPasses=0;$('overload').textContent='10s OVERLOAD';toast('Overload test auto-stopped');}
  requestAnimationFrame(loop);
 }
 function toast(s){const t=$('toast');t.textContent=s;t.style.opacity=1;clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.opacity=0,1800);}
@@ -275,7 +279,7 @@ $('preset').addEventListener('change',()=>{const n=+$('preset').value;const powe
 $('toggle').onclick=()=>{$('panel').classList.toggle('closed');$('toggle').textContent=$('panel').classList.contains('closed')?'CONFIG':'HIDE';};
 $('reset').onclick=()=>{yaw=2.8;pitch=.4;zoom=1.6;center=[0,0,0];toast('View reset');};
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'RESUME':'PAUSE';};
-$('bench').onclick=()=>{benchUntil=performance.now()+15000;$('bench').textContent='RUNNING…';toast('15-second performance sample started');};
+$('bench').onclick=()=>{benchUntil=performance.now()+15000;$('bench').textContent='RUNNING…';toast('15-second performance sample started');};\n $('burst').oninput=e=>$('burstV').textContent=e.target.value;\n $('overload').onclick=()=>{paused=false;$('pause').textContent='PAUSE';extraPasses=+$('burst').value;overloadUntil=performance.now()+10000;$('overload').textContent='RUNNING…';toast('Local overload test · auto-stop in 10 seconds');};\n $('kill').onclick=()=>{overloadUntil=0;extraPasses=0;benchUntil=0;paused=true;$('pause').textContent='RESUME';$('overload').textContent='10s OVERLOAD';gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);toast('KILL SWITCH · rendering stopped');};
 $('showStats').onchange=e=>{$('hud').style.display=e.target.checked?'flex':'none';};
 canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;yaw+=dx*.004;pitch=Math.max(-1.48,Math.min(1.48,pitch+dy*.004));drag.x=e.clientX;drag.y=e.clientY;});
