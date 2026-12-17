@@ -7,8 +7,8 @@
 <style>
 :root{color-scheme:dark;--bg:#08090d;--panel:#11131b;--line:#272b38;--muted:#9299ad;--text:#f3f5ff;--accent:#9a7cff}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:13px/1.4 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-#stage{position:fixed;inset:0;display:grid;place-items:center;background:#000}
-canvas{display:block;width:100%;height:100%;touch-action:none;outline:0}
+#stage{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#090b12 0%,#020204 68%,#000 100%)}
+canvas{display:block;width:min(82vmin,900px);height:min(82vmin,900px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);aspect-ratio:1;touch-action:none;outline:1px solid #181b27;box-shadow:0 0 90px #14102766;border-radius:4px}
 #hud{position:fixed;left:14px;top:14px;display:flex;gap:8px;align-items:center;pointer-events:none}
 .pill{background:#10121bd9;border:1px solid #303545;border-radius:999px;padding:7px 11px;backdrop-filter:blur(12px);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 #fps{font-variant-numeric:tabular-nums;color:#b9ffa9}
@@ -33,7 +33,7 @@ select{width:100%}
 .stat strong{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
 .note{font-size:10px;color:#81899e;line-height:1.5;margin-top:12px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:8px 12px;background:#1c2030;border:1px solid #414860;border-radius:999px;color:#e9eaff;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
-@media(max-width:650px){#hud{left:9px;top:9px}.pill{padding:6px 9px}#topright{right:9px;top:9px}#panel{top:auto;right:8px;bottom:56px;max-height:min(70vh,620px);width:min(330px,calc(100vw - 16px))}#toggle{right:9px;bottom:9px}}
+@media(max-width:650px){canvas{width:min(94vw,76vh);height:min(94vw,76vh)}#hud{left:9px;top:9px}.pill{padding:6px 9px}#topright{right:9px;top:9px}#panel{top:auto;right:8px;bottom:56px;max-height:min(70vh,620px);width:min(330px,calc(100vw - 16px))}#toggle{right:9px;bottom:9px}}
 </style>
 </head>
 <body>
@@ -43,6 +43,9 @@ select{width:100%}
 <button id="toggle" class="primary">CONFIG</button>
 <aside id="panel">
   <h1>FRACTAL LAB</h1><div class="sub">WebGL ray-marched mathematical worlds</div>
+  <h2>Performance mode</h2>
+  <div class="control"><div class="control-head"><span>Rendering load</span><span class="value" id="modeLabel">BALANCED</span></div>
+  <select id="loadMode"><option value="low">Low · cooler / smoother</option><option value="balanced" selected>Balanced · default</option><option value="high">High · detailed</option><option value="ultra">Ultra · maximum load</option></select></div>
   <h2>Kernel</h2>
   <div class="control"><div class="control-head"><span>Fractal preset</span><span class="value" id="presetName">Original BM</span></div>
   <select id="preset">
@@ -201,6 +204,8 @@ const loc={};['aPos','uOrigin','uRight','uUp','uForward','uAspect','uTanHalf','u
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);const ap=gl.getAttribLocation(program,'aPos');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
 let yaw=2.8,pitch=.4,zoom=1.6,center=[0,0,0],drag=null,paused=false,frame=0,last=performance.now(),fps=0,frameTimes=[],benchUntil=0,quality=.7;
 const presets=['Original BM','Mandelbulb 6','Mandelbulb 10','Trigonometric field','Folded cube field','Julia bulb'];
+const loadProfiles={low:{steps:180,quality:.45,iters:4},balanced:{steps:420,quality:.7,iters:5},high:{steps:640,quality:.9,iters:7},ultra:{steps:880,quality:1.15,iters:10}};
+$('loadMode').addEventListener('change',()=>{const mode=$('loadMode').value,p=loadProfiles[mode];$('modeLabel').textContent=mode.toUpperCase();$('steps').value=p.steps;$('quality').value=p.quality;$('iters').value=p.iters;updateValues();toast(mode.toUpperCase()+' rendering enabled');});
 function camera(){
  const cp=Math.cos(pitch),sp=Math.sin(pitch),sy=Math.sin(yaw),cy=Math.cos(yaw);
  const origin=[zoom*cy*cp+center[0],zoom*sp+center[1],zoom*sy*cp+center[2]];
@@ -209,7 +214,8 @@ function camera(){
 }
 function resize(){
  const dpr=Math.min(devicePixelRatio||1,2),scale=quality*dpr;
- const w=Math.max(1,Math.floor(innerWidth*scale)),h=Math.max(1,Math.floor(innerHeight*scale));
+ const rect=canvas.getBoundingClientRect();
+ const w=Math.max(1,Math.floor(rect.width*scale)),h=Math.max(1,Math.floor(rect.height*scale));
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
  $('res2').textContent=w+'×'+h;
 }
