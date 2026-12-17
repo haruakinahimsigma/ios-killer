@@ -7,8 +7,8 @@
 <style>
 :root{color-scheme:dark;--bg:#08090d;--panel:#11131b;--line:#272b38;--muted:#9299ad;--text:#f3f5ff;--accent:#9a7cff}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:13px/1.4 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-#stage{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#090b12 0%,#020204 68%,#000 100%)}
-canvas{display:block;width:min(82vmin,900px);height:min(82vmin,900px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);aspect-ratio:1;touch-action:none;outline:1px solid #181b27;box-shadow:0 0 90px #14102766;border-radius:4px}
+#stage{position:fixed;inset:0;display:grid;place-items:center;background:#000}
+canvas{display:block;width:min(82vmin,900px);height:min(82vmin,900px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);aspect-ratio:1;touch-action:none;outline:0;box-shadow:none;border-radius:0}
 #hud{position:fixed;left:14px;top:14px;display:flex;gap:8px;align-items:center;pointer-events:none}
 .pill{background:#10121bd9;border:1px solid #303545;border-radius:999px;padding:7px 11px;backdrop-filter:blur(12px);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 #fps{font-variant-numeric:tabular-nums;color:#b9ffa9}
