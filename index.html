@@ -81,7 +81,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $=id=>document.getElementById(id);
 const stage=$('stage');
 let renderer,scene,camera,controls,clock=new THREE.Clock(),paused=false,elapsed=0,lastFps=performance.now(),frames=0,fps=0,lastFrame=performance.now(),frameMs=0;
-let stars,starMat,blackHole,disk,halo,geometryGroup=new THREE.Group(),nebulaGroup=new THREE.Group(),baseCount=42;
+let stars,starMat,blackHole,disk,halo,fractalShell,geometryGroup=new THREE.Group(),nebulaGroup=new THREE.Group(),baseCount=42;
 const palette={aurora:[0x6cecff,0x9a72ff,0x5d8cff],inferno:[0xffa45b,0xff5478,0xffd36b],ultraviolet:[0xe08cff,0x8a68ff,0x55aaff],ice:[0xb8f5ff,0x5baaff,0xd7e9ff]};
 const rand=(a,b)=>a+Math.random()*(b-a);
 function colorSet(){return palette[$('palette').value]||palette.aurora}
@@ -133,6 +133,24 @@ function createNebula(){
 }
 function setPalette(){if(!disk)return;const c=colorSet();disk.material.uniforms.uA.value.setHex(c[0]);disk.material.uniforms.uB.value.setHex(c[1]);regenerate();makeStarfield()}
 function updateLabels(){const pairs=[['count','countVal',v=>v],['stars','starVal',v=>v+'%'],['scale','scaleVal',v=>(v/10).toFixed(1)+'×'],['mass','massVal',v=>(v/10).toFixed(1)+'×'],['disk','diskVal',v=>v+'%'],['spin','spinVal',v=>(v/100).toFixed(2)],['glow','glowVal',v=>v+'%'],['quality','qualityVal',v=>(v/10).toFixed(1)+'×']];for(const [id,out,fmt] of pairs)$(out).textContent=fmt(Number($(id).value))}
+
+function createFractalCore(){
+ const geo=new THREE.SphereGeometry(500,64,48);
+ const mat=new THREE.ShaderMaterial({
+  side:THREE.BackSide,depthWrite:false,depthTest:true,uniforms:{uCamera:{value:new THREE.Vector3()},uTime:{value:0},uA:{value:new THREE.Color(0x65dcff)},uB:{value:new THREE.Color(0xb16cff)},uGlow:{value:.65}},
+  vertexShader:`varying vec3 vWorld;void main(){vec4 w=modelMatrix*vec4(position,1.);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`precision highp float;varying vec3 vWorld;uniform vec3 uCamera,uA,uB;uniform float uTime,uGlow;
+  float DE(vec3 p){vec3 z=p;float dr=1.0,r=0.0;const float power=8.0;for(int i=0;i<9;i++){r=length(z);if(r>8.0)break;float theta=acos(clamp(z.z/max(r,0.00001),-1.0,1.0));float phi=atan(z.y,z.x);dr=pow(max(r,0.00001),power-1.0)*power*dr+1.0;float zr=pow(max(r,0.00001),power);theta*=power;phi*=power;z=zr*vec3(sin(theta)*cos(phi),sin(theta)*sin(phi),cos(theta))+p;}return 0.5*log(max(r,0.00001))*r/max(dr,0.00001);}
+  vec3 normalAt(vec3 p){vec2 e=vec2(.0015,0.);return normalize(vec3(DE(p+e.xyy)-DE(p-e.xyy),DE(p+e.yxy)-DE(p-e.yxy),DE(p+e.yyx)-DE(p-e.yyx)));}
+  void main(){vec3 ro=uCamera;vec3 rd=normalize(vWorld-uCamera);float t=0.;float d=0.;bool hit=false;vec3 p;
+   for(int i=0;i<112;i++){p=ro+rd*t;d=DE(p);if(d<.0012){hit=true;break;}t+=max(d*.72,.001);if(t>260.)break;}
+   if(!hit){gl_FragColor=vec4(0.004,0.006,0.016,1.);return;}
+   vec3 n=normalAt(p);float diff=max(dot(n,normalize(vec3(-.5,.8,-.6))),0.);float ao=1.-float(1)*float(0);float edge=pow(1.-max(dot(n,-rd),0.),3.);float bands=.5+.5*sin(length(p)*2.4+atan(p.y,p.x)*8.+uTime*.18);vec3 col=mix(uA,uB,clamp(.5+.5*sin(p.y*1.4+bands*2.),0.,1.));col*=.28+diff*.9;col+=uA*edge*(.5+uGlow);col+=uB*pow(bands,8.)*.45;col*=1.0+0.16*sin(length(p)*7.);gl_FragColor=vec4(col,1.);}
+  `
+ });
+ const shell=new THREE.Mesh(geo,mat);shell.renderOrder=-10;scene.add(shell);return shell;
+}
+
 function init(){
  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;stage.appendChild(renderer.domElement);$('renderer').textContent='WebGL / Three.js'}
  catch(e){$('loading').innerHTML='<div class="loadbox">WEBGL IS UNAVAILABLE<br><br>Try a browser with hardware acceleration enabled.</div>';return}
@@ -140,7 +158,7 @@ function init(){
  camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,1600);camera.position.set(0,12,34);
  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.045;controls.minDistance=5;controls.maxDistance=360;controls.target.set(0,0,0);
  scene.add(new THREE.AmbientLight(0x8499d8,.48));const light=new THREE.PointLight(0x6d9dff,85,180);light.position.set(0,4,0);scene.add(light);
- scene.add(geometryGroup);scene.add(nebulaGroup);createBlackHole();createNebula();makeStarfield();regenerate();onResize();updateLabels();
+ scene.add(geometryGroup);scene.add(nebulaGroup);createBlackHole();blackHole.visible=false;fractalShell=createFractalCore();createNebula();makeStarfield();regenerate();onResize();updateLabels();
  $('loading').style.opacity='0';setTimeout(()=>$('loading').remove(),750);
  animate();
 }
@@ -151,7 +169,7 @@ function animate(now=performance.now()){
  if($('rotate').checked){geometryGroup.children.forEach(o=>{const s=o.userData.spin;if(s){o.rotation.x+=s.x*dt;o.rotation.y+=s.y*dt;o.rotation.z+=s.z*dt}});stars.rotation.y+=dt*.0018;nebulaGroup.rotation.y+=dt*.002}
  if($('pulse').checked){const pulse=.5+.5*Math.sin(t*.65);disk.material.uniforms.uTime.value=t;disk.material.uniforms.uIntensity.value=Number($('disk').value)/100*(.75+pulse*.25);disk.material.uniforms.uSpin.value=Number($('spin').value)/100;halo.material.opacity=.07+pulse*.09}
  else{disk.material.uniforms.uTime.value=t;disk.material.uniforms.uIntensity.value=Number($('disk').value)/100}
- blackHole.scale.setScalar(Number($('mass').value)/10);const glow=Number($('glow').value)/100;halo.material.opacity=$('bloom').checked?glow*.2:0;disk.material.uniforms.uA.value.setHex(colorSet()[0]);disk.material.uniforms.uB.value.setHex(colorSet()[1]);
+ blackHole.scale.setScalar(Number($('mass').value)/10);if(fractalShell){fractalShell.material.uniforms.uCamera.value.copy(camera.position);fractalShell.material.uniforms.uTime.value=t;fractalShell.material.uniforms.uGlow.value=Number($('glow').value)/100;fractalShell.material.uniforms.uA.value.setHex(colorSet()[0]);fractalShell.material.uniforms.uB.value.setHex(colorSet()[1]);}const glow=Number($('glow').value)/100;halo.material.opacity=$('bloom').checked?glow*.2:0;disk.material.uniforms.uA.value.setHex(colorSet()[0]);disk.material.uniforms.uB.value.setHex(colorSet()[1]);
  }
  controls.update();renderer.render(scene,camera);
  frameMs=now-lastFrame;lastFrame=now;frames++;if(now-lastFps>=250){fps=Math.round(frames*1000/(now-lastFps));frames=0;lastFps=now;$('fps').textContent=fps+' FPS';$('frame').textContent=frameMs.toFixed(2)+' ms';const info=renderer.info;$('calls').textContent=info.render.calls.toLocaleString();$('triangles').textContent=info.render.triangles.toLocaleString();$('elapsed').textContent=new Date(elapsed*1000).toISOString().slice(14,19)}
