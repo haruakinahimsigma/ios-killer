@@ -3,177 +3,249 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#050505">
 <title>VSBM // FRACTAL LAB</title>
 <style>
-:root{color-scheme:dark;--bg:#050505;--panel:rgba(12,12,15,.9);--line:#29292f;--muted:#888891;--text:#f1f1f4;--accent:#b7ff35}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:var(--text);font:12px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#000}
-.top{position:fixed;z-index:3;top:16px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
-.brand{font-weight:800;letter-spacing:.19em;font-size:12px;text-shadow:0 2px 12px #000}.brand span{display:block;color:#777;font-size:9px;font-weight:500;letter-spacing:.2em;margin-top:4px}
-.pill{border:1px solid #303036;background:#0b0b0dcc;padding:7px 10px;border-radius:3px;color:#aaa;letter-spacing:.1em;font-size:9px}
-.stats{position:fixed;z-index:3;left:18px;bottom:17px;display:flex;gap:7px;pointer-events:none;flex-wrap:wrap}.stat{background:#09090bd9;border:1px solid #26262b;padding:7px 9px;min-width:65px}.stat b{display:block;font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:.02em}.stat small{color:#777;font-size:8px;letter-spacing:.14em}
-#toggle{position:fixed;z-index:6;right:18px;top:16px;background:#111;border:1px solid #3a3a40;color:#eee;padding:9px 13px;border-radius:3px;letter-spacing:.12em;font-size:10px}
-#panel{position:fixed;z-index:5;right:18px;top:58px;bottom:68px;width:min(310px,calc(100vw - 36px));overflow:auto;background:var(--panel);border:1px solid #303036;backdrop-filter:blur(18px);padding:15px;transform:translateX(calc(100% + 24px));transition:transform .22s ease}
-#panel.open{transform:translateX(0)}.section{padding:0 0 14px;margin:0 0 14px;border-bottom:1px solid #29292f}.section:last-child{border:0;margin:0}.heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;font-size:9px;letter-spacing:.18em;color:#aaa;font-weight:700}
-.control{margin:10px 0}.control label{display:flex;justify-content:space-between;align-items:center;color:#c9c9ce;font-size:11px;margin-bottom:6px}.value{color:var(--accent);font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;accent-color:var(--accent);height:18px;margin:0;background:transparent}
-select,button.action{width:100%;background:#17171b;border:1px solid #393940;color:#eee;padding:9px 10px;border-radius:2px;font:inherit}
-button.action{cursor:pointer;text-align:left}button.action:hover,select:hover{border-color:#777}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:7px}.row .action{text-align:center}
-.note{font-size:9px;color:#777;line-height:1.6}.key{color:#bbb}
-#toast{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 16px;background:#17171b;border:1px solid #444;color:#fff;display:none;max-width:85vw;text-align:center}
-@media(max-width:600px){.top{top:12px;left:12px;right:12px}.stats{left:12px;bottom:12px;gap:5px}.stat{min-width:58px;padding:6px 7px}.stat b{font-size:12px}#toggle{top:12px;right:12px}#panel{right:12px;top:52px;bottom:60px;width:min(290px,calc(100vw - 24px))}.brand{font-size:10px}}
+:root{color-scheme:dark;--bg:#08090d;--panel:#11131b;--line:#272b38;--muted:#9299ad;--text:#f3f5ff;--accent:#9a7cff}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:13px/1.4 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#stage{position:fixed;inset:0;display:grid;place-items:center;background:#000}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:0}
+#hud{position:fixed;left:14px;top:14px;display:flex;gap:8px;align-items:center;pointer-events:none}
+.pill{background:#10121bd9;border:1px solid #303545;border-radius:999px;padding:7px 11px;backdrop-filter:blur(12px);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+#fps{font-variant-numeric:tabular-nums;color:#b9ffa9}
+#topright{position:fixed;right:14px;top:14px;display:flex;gap:7px}
+button,select,input{font:inherit}
+button,select{color:var(--text);background:#1a1d29;border:1px solid #34394b;border-radius:9px;padding:9px 11px}
+button{cursor:pointer}button:hover{border-color:#8270e8}button.primary{background:#7660df;border-color:#927fff;color:white}
+#toggle{position:fixed;right:14px;bottom:14px;z-index:3}
+#panel{position:fixed;right:14px;top:62px;bottom:62px;width:min(330px,calc(100vw - 28px));overflow:auto;background:#10121bea;border:1px solid #2b3040;border-radius:15px;padding:15px;backdrop-filter:blur(18px);box-shadow:0 20px 70px #0009;z-index:2;transition:transform .22s,opacity .22s}
+#panel.closed{transform:translateX(calc(100% + 20px));opacity:0;pointer-events:none}
+h1{font-size:15px;letter-spacing:.12em;margin:0 0 3px}h2{font-size:10px;color:#a6adc1;letter-spacing:.15em;text-transform:uppercase;margin:18px 0 9px}
+.sub{color:var(--muted);font-size:11px;margin-bottom:13px}
+.control{margin:10px 0 13px}.control-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;color:#c9cde0;font-size:12px}.value{color:#a99bff;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#9b83ff}
+select{width:100%}
+.row{display:flex;gap:7px}.row>*{flex:1}
+.switch{display:flex;justify-content:space-between;align-items:center;padding:8px 0;color:#c9cde0}
+.switch input{accent-color:#9b83ff;width:16px;height:16px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.stat{background:#191c28;border:1px solid #292e3e;border-radius:9px;padding:9px}
+.stat small{display:block;color:#8f97ac;font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.stat strong{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.note{font-size:10px;color:#81899e;line-height:1.5;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:8px 12px;background:#1c2030;border:1px solid #414860;border-radius:999px;color:#e9eaff;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
+@media(max-width:650px){#hud{left:9px;top:9px}.pill{padding:6px 9px}#topright{right:9px;top:9px}#panel{top:auto;right:8px;bottom:56px;max-height:min(70vh,620px);width:min(330px,calc(100vw - 16px))}#toggle{right:9px;bottom:9px}}
 </style>
 </head>
 <body>
-<canvas id="view"></canvas>
-<div class="top"><div class="brand">VSBM // FRACTAL LAB<span>REAL-TIME WEBGL FRACTAL RENDERER</span></div><div class="pill" id="gpuState">INITIALIZING GPU…</div></div>
-<button id="toggle">CONFIG ⚙</button>
+<div id="stage"><canvas id="gl"></canvas></div>
+<div id="hud"><div class="pill">VSBM / FRACTAL LAB</div><div class="pill" id="fps">-- FPS</div><div class="pill" id="frame">-- ms</div></div>
+<div id="topright"><button id="reset">RESET VIEW</button></div>
+<button id="toggle" class="primary">CONFIG</button>
 <aside id="panel">
- <div class="section"><div class="heading">RENDER ENGINE <span>01</span></div>
-  <div class="control"><label for="quality">Render quality <span class="value" id="qualityVal">HIGH</span></label><select id="quality"><option value=".45">POTATO</option><option value=".65">BALANCED</option><option value=".85" selected>HIGH</option><option value="1">ULTRA</option><option value="1.25">EXTREME</option></select></div>
-  <div class="control"><label for="steps">Ray steps <span class="value" id="stepsVal">240</span></label><input id="steps" type="range" min="80" max="320" step="10" value="240"></div>
-  <div class="control"><label for="iterations">Fractal iterations <span class="value" id="iterationsVal">5</span></label><input id="iterations" type="range" min="2" max="8" step="1" value="5"></div>
-  <div class="control"><label for="power">Fractal power <span class="value" id="powerVal">8.0</span></label><input id="power" type="range" min="2" max="16" step=".5" value="8"></div>
- </div>
- <div class="section"><div class="heading">APPEARANCE <span>02</span></div>
-  <div class="control"><label for="palette">Color system</label><select id="palette"><option value="0">VSBM RAINBOW</option><option value="1">ELECTRIC</option><option value="2">EMBER</option><option value="3">ARCTIC</option><option value="4">MONOCHROME</option><option value="5">SPECTRUM</option></select></div>
-  <div class="control"><label for="colorSpeed">Color cycling <span class="value" id="colorSpeedVal">0.35</span></label><input id="colorSpeed" type="range" min="0" max="2" step=".05" value=".35"></div>
-  <div class="control"><label for="glow">Glow / exposure <span class="value" id="glowVal">1.15</span></label><input id="glow" type="range" min=".3" max="2.5" step=".05" value="1.15"></div>
- </div>
- <div class="section"><div class="heading">CAMERA & MOTION <span>03</span></div>
-  <div class="control"><label for="zoom">Zoom <span class="value" id="zoomVal">1.00×</span></label><input id="zoom" type="range" min=".55" max="2.2" step=".01" value="1"></div>
-  <div class="control"><label for="rotation">Rotation speed <span class="value" id="rotationVal">0.25</span></label><input id="rotation" type="range" min="0" max="1.5" step=".05" value=".25"></div>
-  <div class="row"><button class="action" id="pause">PAUSE ROTATION</button><button class="action" id="reset">RESET VIEW</button></div>
- </div>
- <div class="section"><div class="heading">BENCHMARK <span>04</span></div>
-  <div class="control"><label for="benchmark">Test duration</label><select id="benchmark"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="60">60 seconds</option></select></div>
-  <div class="row"><button class="action" id="bench">START TEST</button><button class="action" id="stop">STOP TEST</button></div>
-  <p class="note" id="benchInfo">Live frame statistics. Benchmark mode records average FPS and 1% low after a short warm-up.</p>
- </div>
- <div class="section"><div class="heading">CONTROLS <span>05</span></div><p class="note"><span class="key">DRAG</span> rotate · <span class="key">SCROLL / PINCH</span> zoom · <span class="key">CONFIG</span> show settings.<br>Higher quality, more ray steps and more iterations increase GPU workload. Extreme settings may run slowly on mobile.</p></div>
- <p class="note">Fractal kernel based on the Mandelbulb-style function in the original volumeshader_bm project by cznull. This is an independent reimplementation of its ray-based rendering approach with added controls and telemetry.</p>
+  <h1>FRACTAL LAB</h1><div class="sub">WebGL ray-marched mathematical worlds</div>
+  <h2>Kernel</h2>
+  <div class="control"><div class="control-head"><span>Fractal preset</span><span class="value" id="presetName">Original BM</span></div>
+  <select id="preset">
+    <option value="0">Original BM · power 8</option>
+    <option value="1">Mandelbulb · power 6</option>
+    <option value="2">Mandelbulb · power 10</option>
+    <option value="3">Trigonometric field</option>
+    <option value="4">Folded cube field</option>
+    <option value="5">Julia bulb</option>
+  </select></div>
+  <div class="control"><div class="control-head"><label for="power">Power</label><span class="value" id="powerV">8.0</span></div><input id="power" type="range" min="2" max="14" step=".1" value="8"></div>
+  <div class="control"><div class="control-head"><label for="iters">Iterations</label><span class="value" id="itersV">5</span></div><input id="iters" type="range" min="2" max="10" step="1" value="5"></div>
+  <h2>Appearance</h2>
+  <div class="control"><div class="control-head"><span>Color map</span></div><select id="palette"><option value="0">Rainbow / original</option><option value="1">Electric blue</option><option value="2">Inferno</option><option value="3">Acid green</option><option value="4">Ice / violet</option><option value="5">Monochrome</option></select></div>
+  <div class="control"><div class="control-head"><label for="colorSpeed">Color frequency</label><span class="value" id="colorSpeedV">10.0</span></div><input id="colorSpeed" type="range" min="1" max="24" step=".5" value="10"></div>
+  <div class="control"><div class="control-head"><label for="light">Lighting</label><span class="value" id="lightV">1.0</span></div><input id="light" type="range" min=".2" max="2" step=".05" value="1"></div>
+  <h2>Rendering</h2>
+  <div class="control"><div class="control-head"><label for="steps">Ray samples</label><span class="value" id="stepsV">420</span></div><input id="steps" type="range" min="160" max="900" step="20" value="420"></div>
+  <div class="control"><div class="control-head"><label for="quality">Resolution scale</label><span class="value" id="qualityV">0.70×</span></div><input id="quality" type="range" min=".35" max="1.25" step=".05" value=".7"></div>
+  <label class="switch"><span>Auto rotate</span><input id="rotate" type="checkbox" checked></label>
+  <label class="switch"><span>Show performance HUD</span><input id="showStats" type="checkbox" checked></label>
+  <h2>Performance</h2>
+  <div class="stats">
+    <div class="stat"><small>FPS</small><strong id="fps2">--</strong></div>
+    <div class="stat"><small>Frame time</small><strong id="ms2">-- ms</strong></div>
+    <div class="stat"><small>Resolution</small><strong id="res2">--</strong></div>
+    <div class="stat"><small>GPU API</small><strong id="api2">WebGL</strong></div>
+  </div>
+  <div class="row" style="margin-top:12px"><button id="pause">PAUSE</button><button id="bench">15s TEST</button></div>
+  <div class="note">Original BM mode starts with the kernel you supplied (power 8, 5 iterations) and a matching orbit-style view. Other presets are independent shader fields. FPS is measured on the animation loop; results vary by device, browser, resolution and thermal state. Short tests only—stop if your device becomes unusually warm.</div>
 </aside>
-<div class="stats">
- <div class="stat"><b id="fps">--</b><small>FPS</small></div>
- <div class="stat"><b id="frame">-- ms</b><small>FRAME TIME</small></div>
- <div class="stat"><b id="low">--</b><small>1% LOW</small></div>
- <div class="stat"><b id="resolution">--</b><small>RENDER SIZE</small></div>
-</div>
 <div id="toast"></div>
 <script>
-(()=>{
-'use strict';
-const canvas=document.getElementById('view'), gl=canvas.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
+(() => {
+const canvas=document.getElementById('gl'), gl=canvas.getContext('webgl',{antialias:false,alpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
 const $=id=>document.getElementById(id);
-if(!gl){$('gpuState').textContent='WEBGL UNAVAILABLE';$('toast').style.display='block';$('toast').textContent='WebGL is unavailable in this browser. Try enabling hardware acceleration.';return;}
-const vertex='attribute vec2 a_pos; void main(){gl_Position=vec4(a_pos,0.0,1.0);}';
+if(!gl){$('fps').textContent='WEBGL UNAVAILABLE';$('api2').textContent='N/A';return;}
+const vertex=`
+attribute vec2 aPos;
+varying vec2 vUv;
+void main(){vUv=aPos*.5+.5;gl_Position=vec4(aPos,0.,1.);}
+`;
 const fragment=`
 precision highp float;
-uniform vec2 u_resolution;
-uniform vec3 u_origin,u_forward,u_right,u_up;
-uniform float u_power,u_time,u_colorSpeed,u_exposure,u_zoom;
-uniform int u_iterations,u_steps,u_palette;
-float kernel(vec3 p){
- vec3 a=p; float r,theta,phi,pw=u_power;
- for(int i=0;i<8;i++){
-  if(i>=u_iterations) break;
-  r=length(a);
-  if(r>6.0) break;
-  float safeR=max(r,0.00001);
-  theta=atan(a.y,a.x)*pw;
-  phi=acos(clamp(a.z/safeR,-1.0,1.0))*pw;
-  float rp=pow(r,pw);
-  a=rp*vec3(sin(phi)*cos(theta),sin(phi)*sin(theta),cos(phi))+p;
+varying vec2 vUv;
+uniform vec3 uOrigin,uRight,uUp,uForward;
+uniform float uAspect,uTanHalf,uPower,uIter,uTime,uSteps,uColorFreq,uLight;
+uniform int uMode,uPalette;
+float baseKernel(vec3 p){
+ vec3 a=p; float b,c,d,e;
+ for(int i=0;i<10;i++){
+  if(float(i)>=uIter) break;
+  b=length(a); if(b>20.0) break;
+  c=atan(a.y,a.x)*uPower;
+  e=1.0/max(b,0.00001);
+  d=acos(clamp(a.z/max(b,0.00001),-1.0,1.0))*uPower;
+  b=pow(b,uPower);
+  a=vec3(b*sin(d)*cos(c),b*sin(d)*sin(c),b*cos(d))+p;
+  if(b>6.0) break;
  }
  return 4.0-dot(a,a);
 }
-vec3 palette(float t){
- if(u_palette==0) return .52+.48*cos(6.28318*(vec3(0.0,.33,.67)+t));
- if(u_palette==1) return .5+.5*cos(6.28318*(vec3(.52,.68,.92)+t*.8));
- if(u_palette==2) return vec3(1.0,.32,.055)*(.55+.45*cos(t*6.28318))+vec3(.28,.025,.0);
- if(u_palette==3) return .35+.65*cos(6.28318*(vec3(.48,.58,.72)+t*.55));
- if(u_palette==4) return vec3(.35+.65*t);
- return .5+.5*cos(6.28318*(vec3(0.0,.33,.67)+t*1.4));
+float trigKernel(vec3 p){
+ vec3 q=p*1.45;
+ float v=cos(1.0/(q.x*q.x+.055))+cos(1.0/(q.y*q.y+.055))+cos(1.0/(q.z*q.z+.055));
+ v+=.24*cos(8.0*q.x)*cos(8.0*q.y)*cos(8.0*q.z);
+ return -v-.45;
+}
+float foldKernel(vec3 p){
+ vec3 z=p*1.35; float scale=1.0;
+ for(int i=0;i<8;i++){
+  if(float(i)>=uIter)break;
+  z=clamp(z,-1.0,1.0)*2.0-z;
+  float r2=dot(z,z);
+  float k=max(1.0,1.0/max(r2,.08));
+  z*=k; scale*=k;
+  z=z*2.0+p*1.4;
+ }
+ return (length(z)-1.15)/max(abs(scale),.0001);
+}
+float juliaKernel(vec3 p){
+ vec3 z=p*1.2; vec3 c=vec3(-.18,.72,.12);
+ float dr=1.0; float r=0.0;
+ for(int i=0;i<10;i++){
+  if(float(i)>=uIter)break;
+  r=length(z); if(r>8.0)break;
+  float theta=acos(clamp(z.z/max(r,.00001),-1.0,1.0));
+  float phi=atan(z.y,z.x);
+  dr=pow(max(r,.00001),uPower-1.0)*uPower*dr+1.0;
+  float zr=pow(r,uPower);
+  theta*=uPower;phi*=uPower;
+  z=zr*vec3(sin(theta)*cos(phi),sin(theta)*sin(phi),cos(theta))+c;
+ }
+ return .5*log(max(r,.00001))*r/max(dr,.00001);
+}
+float field(vec3 p){
+ if(uMode==0)return baseKernel(p);
+ if(uMode==1)return baseKernel(p*1.02);
+ if(uMode==2)return baseKernel(p*.98);
+ if(uMode==3)return trigKernel(p);
+ if(uMode==4)return -foldKernel(p);
+ return -juliaKernel(p);
+}
+vec3 paletteColor(float x){
+ if(uPalette==1)return .5+.5*cos(6.2831*(x+vec3(.55,.72,.95)));
+ if(uPalette==2)return clamp(vec3(1.7*x,1.5*x*x,0.12+1.7*x*x*x),0.0,1.0);
+ if(uPalette==3)return vec3(.25+.75*sin(x*6.2831),.4+.6*sin(x*6.2831+1.4),.08+.25*sin(x*6.2831+2.7));
+ if(uPalette==4)return .5+.5*cos(6.2831*(x+vec3(.72,.18,.52)));
+ if(uPalette==5)return vec3(.25+.75*x);
+ return .5+.5*cos(6.2831*(x+vec3(0.0,.33,.67)));
 }
 void main(){
- vec2 uv=(gl_FragCoord.xy/u_resolution)*2.0-1.0;
- uv.x*=u_resolution.x/u_resolution.y;
- vec3 rd=normalize(u_forward+u_right*uv.x*.58+u_up*uv.y*.58);
- float stepSize=.012*u_zoom;
- float prev=kernel(u_origin+rd*stepSize), hitT=-1.0, t=stepSize;
- float last=prev;
- for(int i=1;i<321;i++){
-  if(i>=u_steps) break;
+ vec2 screen=(vUv*2.0-1.0);
+ vec3 rd=normalize(uForward+uRight*screen.x*uAspect*uTanHalf+uUp*screen.y*uTanHalf);
+ float stepSize=2.0/max(uSteps,1.0);
+ float t=stepSize;
+ float prev=field(uOrigin+rd*t);
+ float hit=-1.0;
+ float tPrev=t;
+ for(int i=0;i<900;i++){
+  if(float(i)>=uSteps)break;
   t+=stepSize;
-  float v=kernel(u_origin+rd*t);
-  if(v>0.0 && last<0.0){
-   float lo=t-stepSize,hi=t;
-   for(int j=0;j<10;j++){
-    float mid=(lo+hi)*.5;
-    if(kernel(u_origin+rd*mid)>0.0) hi=mid; else lo=mid;
-   }
-   hitT=(lo+hi)*.5; break;
+  float val=field(uOrigin+rd*t);
+  if(val>0.0 && prev<=0.0){
+   float lo=tPrev,hi=t;
+   for(int j=0;j<9;j++){float mid=(lo+hi)*.5;if(field(uOrigin+rd*mid)>0.0)hi=mid;else lo=mid;}
+   hit=(lo+hi)*.5;break;
   }
-  last=v;
+  tPrev=t;prev=val;
  }
- if(hitT<0.0){gl_FragColor=vec4(0.0,0.0,0.0,1.0);return;}
- vec3 p=u_origin+rd*hitT;
- float e=max(.0007,hitT*.0007);
- vec3 n=normalize(vec3(
-  kernel(p-vec3(e,0,0))-kernel(p+vec3(e,0,0)),
-  kernel(p-vec3(0,e,0))-kernel(p+vec3(0,e,0)),
-  kernel(p+vec3(0,0,e))-kernel(p-vec3(0,0,e))
- ));
- vec3 light=normalize(vec3(-.45,.82,.55));
- float diffuse=max(dot(n,light),0.0);
- float rim=pow(1.0-max(dot(n,-rd),0.0),2.2);
- vec3 h=normalize(light-rd);
- float spec=pow(max(dot(n,h),0.0),36.0);
- float bands=dot(p,vec3(.7,1.13,.83))*1.25+rim*.23+u_time*u_colorSpeed*.18;
- vec3 col=palette(fract(bands));
- float lighting=.24+.78*diffuse+.38*rim;
- col*=lighting;
- col+=vec3(1.0)*spec*.62;
- col*=u_exposure;
- col=col/(1.0+col*.22);
+ vec3 col=vec3(0.0);
+ if(hit>0.0){
+  vec3 p=uOrigin+rd*hit;
+  float eps=.0008;
+  vec3 n=normalize(vec3(field(p+vec3(eps,0.,0.))-field(p-vec3(eps,0.,0.)),field(p+vec3(0.,eps,0.))-field(p-vec3(0.,eps,0.)),field(p+vec3(0.,0.,eps))-field(p-vec3(0.,0.,eps))));
+  vec3 l=normalize(vec3(.32,.86,.4));
+  float diff=max(dot(n,l),0.0);
+  vec3 view=-rd;vec3 refl=reflect(-l,n);
+  float spec=pow(max(dot(refl,view),0.0),24.0);
+  float radial=length(p);
+  float bands=radial*uColorFreq+atan(p.y,p.x)*.65+uTime*.035;
+  vec3 base=paletteColor(fract(bands*.16));
+  float shade=(.28+.72*diff)*uLight;
+  col=base*shade+vec3(.8,.9,1.0)*spec*.55;
+  col*=.86+.14*cos(radial*18.0);
+  float fog=exp(-hit*.09);col*=.72+.28*fog;
+ }
  gl_FragColor=vec4(col,1.0);
-}`;
-function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+}
+`;
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s;}
 let program;
-try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));}
-catch(e){$('gpuState').textContent='SHADER ERROR';$('toast').style.display='block';$('toast').textContent='Shader error: '+e.message;return;}
+try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw gl.getProgramInfoLog(program);}catch(e){document.body.innerHTML='<pre style="color:white;padding:20px">Shader error: '+String(e)+'</pre>';return;}
 gl.useProgram(program);
-const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
-const pos=gl.getAttribLocation(program,'a_pos');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
-const U={};['u_resolution','u_origin','u_forward','u_right','u_up','u_power','u_time','u_colorSpeed','u_exposure','u_zoom','u_iterations','u_steps','u_palette'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
-const cfg={quality:.85,steps:240,iterations:5,power:8,palette:0,colorSpeed:.35,exposure:1.15,zoom:1,rotation:.25};
-let yaw=2.8,pitch=.4,rotating=true,drag=false,lastX=0,lastY=0,pinch=0,startTime=performance.now(),lastFrame=startTime,frames=[],lastStats=startTime,frameCount=0,bench=null,paused=false;
-function resize(){const dpr=Math.min(devicePixelRatio||1,2),scale=cfg.quality;const w=Math.max(2,Math.floor(innerWidth*dpr*scale)),h=Math.max(2,Math.floor(innerHeight*dpr*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}$('resolution').textContent=w+'×'+h;}
-function camera(){const cp=Math.cos(pitch),sp=Math.sin(pitch),sy=Math.sin(yaw),cy=Math.cos(yaw);const dist=3.5*cfg.zoom;const o=[sy*cp*dist,sp*dist,cy*cp*dist];const f=o.map(x=>-x/dist);let r=[f[2],0,-f[0]],rl=Math.hypot(...r);r=r.map(x=>x/rl);const up=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];return{o,f,r,up};}
-function draw(now){if(paused)return;const c=camera();gl.uniform2f(U.u_resolution,canvas.width,canvas.height);gl.uniform3fv(U.u_origin,c.o);gl.uniform3fv(U.u_forward,c.f);gl.uniform3fv(U.u_right,c.r);gl.uniform3fv(U.u_up,c.up);gl.uniform1f(U.u_power,cfg.power);gl.uniform1f(U.u_time,(now-startTime)/1000);gl.uniform1f(U.u_colorSpeed,cfg.colorSpeed);gl.uniform1f(U.u_exposure,cfg.exposure);gl.uniform1f(U.u_zoom,cfg.zoom);gl.uniform1i(U.u_iterations,cfg.iterations);gl.uniform1i(U.u_steps,cfg.steps);gl.uniform1i(U.u_palette,cfg.palette);gl.drawArrays(gl.TRIANGLES,0,6);}
-function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',2600);}
-function loop(now){if(!rotating){}else yaw+=cfg.rotation*.00042*(now-lastFrame);const dt=now-lastFrame;lastFrame=now;if(!paused)draw(now);if(dt>0&&dt<1000){frames.push(dt);if(frames.length>240)frames.shift();frameCount++;}if(now-lastStats>300){const avg=frames.reduce((a,b)=>a+b,0)/(frames.length||1);const sorted=[...frames].sort((a,b)=>b-a);const low=sorted.slice(0,Math.max(1,Math.ceil(sorted.length*.01))).reduce((a,b)=>a+b,0)/Math.max(1,Math.ceil(sorted.length*.01));$('fps').textContent=avg?Math.round(1000/avg):'--';$('frame').textContent=avg.toFixed(1)+' ms';$('low').textContent=low?Math.round(1000/low):'--';lastStats=now;if(bench){const elapsed=(now-bench.start)/1000;if(elapsed>bench.warmup){bench.samples.push(...frames.splice(0));}if(elapsed>=bench.warmup+bench.duration){finishBench();}}}requestAnimationFrame(loop);}
-function finishBench(){if(!bench)return;const s=bench.samples.filter(x=>x>0).sort((a,b)=>a-b);if(!s.length){toast('Not enough benchmark samples.');bench=null;return;}const avg=s.reduce((a,b)=>a+b,0)/s.length;const slow=s.slice(0,Math.max(1,Math.ceil(s.length*.01)));const low=slow.reduce((a,b)=>a+b,0)/slow.length;const result='Average '+(1000/avg).toFixed(1)+' FPS · 1% low '+(1000/low).toFixed(1)+' FPS · '+s.length+' frames';$('benchInfo').textContent=result;$('bench').textContent='START TEST';toast('BENCHMARK COMPLETE — '+result);bench=null;}
-function set(id,key,format){const el=$(id),out=$(id+'Val');const update=()=>{cfg[key]=Number(el.value);if(out)out.textContent=format?format(cfg[key]):el.value;};el.addEventListener('input',()=>{update();if(id==='quality')resize();});update();}
-set('quality','quality',v=>({'.45':'POTATO','.65':'BALANCED','.85':'HIGH','1':'ULTRA','1.25':'EXTREME'}[String(v)]||'CUSTOM'));
-set('steps','steps',v=>String(v));set('iterations','iterations',v=>String(v));set('power','power',v=>v.toFixed(1));set('colorSpeed','colorSpeed',v=>v.toFixed(2));set('glow','exposure',v=>v.toFixed(2));set('zoom','zoom',v=>v.toFixed(2)+'×');set('rotation','rotation',v=>v.toFixed(2));
-$('palette').addEventListener('change',e=>cfg.palette=Number(e.target.value));
-$('toggle').addEventListener('click',()=>$('panel').classList.toggle('open'));
-$('pause').addEventListener('click',()=>{rotating=!rotating;$('pause').textContent=rotating?'PAUSE ROTATION':'RESUME ROTATION';});
-$('reset').addEventListener('click',()=>{yaw=2.8;pitch=.4;cfg.zoom=1;$('zoom').value=1;$('zoomVal').textContent='1.00×';rotating=true;$('pause').textContent='PAUSE ROTATION';});
-$('bench').addEventListener('click',()=>{if(bench)return;bench={start:performance.now(),warmup:3,duration:Number($('benchmark').value),samples:[]};$('bench').textContent='TEST RUNNING…';$('benchInfo').textContent='Warming up… then measuring a stable window.';});
-$('stop').addEventListener('click',()=>{bench=null;$('bench').textContent='START TEST';$('benchInfo').textContent='Benchmark stopped.';});
-canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
-canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lastX)*.004;pitch=Math.max(-1.45,Math.min(1.45,pitch+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;});
-canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
-canvas.addEventListener('wheel',e=>{e.preventDefault();cfg.zoom=Math.max(.55,Math.min(2.2,cfg.zoom*Math.exp(e.deltaY*.001)));$('zoom').value=cfg.zoom;$('zoomVal').textContent=cfg.zoom.toFixed(2)+'×';},{passive:false});
-let touchDist=0;canvas.addEventListener('touchstart',e=>{if(e.touches.length===2)touchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});
-canvas.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(touchDist){cfg.zoom=Math.max(.55,Math.min(2.2,cfg.zoom*touchDist/d));$('zoom').value=cfg.zoom;$('zoomVal').textContent=cfg.zoom.toFixed(2)+'×';}touchDist=d;}},{passive:true});
-$('gpuState').textContent=gl.getParameter(gl.RENDERER)||'WEBGL ACTIVE';
-resize();addEventListener('resize',resize);requestAnimationFrame(loop);
+const loc={};['aPos','uOrigin','uRight','uUp','uForward','uAspect','uTanHalf','uPower','uIter','uTime','uSteps','uColorFreq','uLight','uMode','uPalette'].forEach(k=>loc[k]=gl.getUniformLocation(program,k));
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);const ap=gl.getAttribLocation(program,'aPos');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+let yaw=2.8,pitch=.4,zoom=1.6,center=[0,0,0],drag=null,paused=false,frame=0,last=performance.now(),fps=0,frameTimes=[],benchUntil=0,quality=.7;
+const presets=['Original BM','Mandelbulb 6','Mandelbulb 10','Trigonometric field','Folded cube field','Julia bulb'];
+function camera(){
+ const cp=Math.cos(pitch),sp=Math.sin(pitch),sy=Math.sin(yaw),cy=Math.cos(yaw);
+ const origin=[zoom*cy*cp+center[0],zoom*sp+center[1],zoom*sy*cp+center[2]];
+ const right=[sy,0,-cy],up=[-sp*cy,cp,-sp*sy],forward=[-cy*cp,-sp,-sy*cp];
+ return {origin,right,up,forward};
+}
+function resize(){
+ const dpr=Math.min(devicePixelRatio||1,2),scale=quality*dpr;
+ const w=Math.max(1,Math.floor(innerWidth*scale)),h=Math.max(1,Math.floor(innerHeight*scale));
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
+ $('res2').textContent=w+'×'+h;
+}
+function draw(now){
+ resize();
+ const c=camera(),w=canvas.width,h=canvas.height;
+ gl.uniform3fv(loc.uOrigin,c.origin);gl.uniform3fv(loc.uRight,c.right);gl.uniform3fv(loc.uUp,c.up);gl.uniform3fv(loc.uForward,c.forward);
+ gl.uniform1f(loc.uAspect,w/h);gl.uniform1f(loc.uTanHalf,.72);gl.uniform1f(loc.uPower,+$('power').value);gl.uniform1f(loc.uIter,+$('iters').value);
+ gl.uniform1f(loc.uTime,now*.001);gl.uniform1f(loc.uSteps,+$('steps').value);gl.uniform1f(loc.uColorFreq,+$('colorSpeed').value);gl.uniform1f(loc.uLight,+$('light').value);
+ gl.uniform1i(loc.uMode,+$('preset').value);gl.uniform1i(loc.uPalette,+$('palette').value);
+ gl.drawArrays(gl.TRIANGLES,0,6);
+}
+function loop(now){
+ if(!paused){if($('rotate').checked&&!drag)yaw+=.0025;draw(now);}
+ const dt=now-last;last=now;frame++;frameTimes.push(dt);if(frameTimes.length>60)frameTimes.shift();
+ if(now-(window._fpsAt||0)>500){fps=Math.round(1000/(frameTimes.reduce((a,b)=>a+b,0)/Math.max(1,frameTimes.length)));$('fps').textContent=fps+' FPS';$('fps2').textContent=fps;$('frame').textContent=(dt||0).toFixed(1)+' ms';$('ms2').textContent=(dt||0).toFixed(1)+' ms';window._fpsAt=now;}
+ if(benchUntil&&now>benchUntil){benchUntil=0;$('bench').textContent='15s TEST';toast('Test finished · '+fps+' FPS average window');}
+ requestAnimationFrame(loop);
+}
+function toast(s){const t=$('toast');t.textContent=s;t.style.opacity=1;clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.opacity=0,1800);}
+function updateValues(){['power','iters','colorSpeed','light','steps','quality'].forEach(id=>{const v=$(id).value;$(id+'V').textContent=id==='quality'?Number(v).toFixed(2)+'×':id==='power'||id==='colorSpeed'||id==='light'?Number(v).toFixed(1):v;});quality=+$('quality').value;resize();}
+['power','iters','colorSpeed','light','steps','quality','palette'].forEach(id=>$(id).addEventListener('input',updateValues));
+$('preset').addEventListener('change',()=>{const n=+$('preset').value;const powers=[8,6,10,8,6,8],iters=[5,7,8,5,6,8];$('power').value=powers[n];$('iters').value=iters[n];$('presetName').textContent=presets[n];updateValues();toast(presets[n]+' loaded');});
+$('toggle').onclick=()=>{$('panel').classList.toggle('closed');$('toggle').textContent=$('panel').classList.contains('closed')?'CONFIG':'HIDE';};
+$('reset').onclick=()=>{yaw=2.8;pitch=.4;zoom=1.6;center=[0,0,0];toast('View reset');};
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'RESUME':'PAUSE';};
+$('bench').onclick=()=>{benchUntil=performance.now()+15000;$('bench').textContent='RUNNING…';toast('15-second performance sample started');};
+$('showStats').onchange=e=>{$('hud').style.display=e.target.checked?'flex':'none';};
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;yaw+=dx*.004;pitch=Math.max(-1.48,Math.min(1.48,pitch+dy*.004));drag.x=e.clientX;drag.y=e.clientY;});
+canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.28,Math.min(5,zoom*Math.exp(e.deltaY*.001)));},{passive:false});
+let pinch=0;
+canvas.addEventListener('touchstart',e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});
+canvas.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch>0)zoom=Math.max(.28,Math.min(5,zoom*pinch/d));pinch=d;}},{passive:true});
+addEventListener('resize',resize);updateValues();resize();requestAnimationFrame(loop);
 })();
 </script>
-</body>
-</html>
+</body></html>
