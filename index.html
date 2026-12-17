@@ -32,6 +32,13 @@ select{width:100%}
 .stat small{display:block;color:#8f97ac;font-size:9px;letter-spacing:.12em;text-transform:uppercase}
 .stat strong{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
 .note{font-size:10px;color:#81899e;line-height:1.5;margin-top:12px}
+.monitor-grid{display:grid;grid-template-columns:1fr;gap:9px}
+.monitor{background:#191c28;border:1px solid #292e3e;border-radius:10px;padding:10px}
+.monitor-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.monitor-head b{font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.monitor-head strong{font-size:14px;color:#9ee7ff;font-variant-numeric:tabular-nums}
+.monitor canvas{width:100%;height:58px;display:block;max-width:none;max-height:none;aspect-ratio:auto;outline:0;box-shadow:none}
+.monitor small{display:block;color:#81899e;font-size:9px;margin-top:3px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:8px 12px;background:#1c2030;border:1px solid #414860;border-radius:999px;color:#e9eaff;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
 @media(max-width:650px){canvas{width:min(94vw,76vh);height:min(94vw,76vh)}#hud{left:9px;top:9px}.pill{padding:6px 9px}#topright{right:9px;top:9px}#panel{top:auto;right:8px;bottom:56px;max-height:min(70vh,620px);width:min(330px,calc(100vw - 16px))}#toggle{right:9px;bottom:9px}}
 </style>
@@ -75,7 +82,7 @@ select{width:100%}
     <div class="stat"><small>GPU API</small><strong id="api2">WebGL</strong></div>
   </div>
   <div class="row" style="margin-top:12px"><button id="pause">PAUSE</button><button id="bench">15s TEST</button></div>
-  <div class="note">Original BM mode starts with the kernel you supplied (power 8, 5 iterations) and a matching orbit-style view. Other presets are independent shader fields. FPS is measured on the animation loop; results vary by device, browser, resolution and thermal state. Short tests only—stop if your device becomes unusually warm.</div>
+  <div class="note">Original BM mode starts with the kernel you supplied (power 8, 5 iterations) and a matching orbit-style view. Other presets are independent shader fields. FPS is measured on the animation loop. Browser security prevents websites from reading true CPU/GPU utilization or total device RAM. The monitor therefore shows frame-budget and WebGL-submit proxies; JS heap appears only in browsers that expose it. Short tests only—stop if your device becomes unusually warm.</div>
 </aside>
 <div id="toast"></div>
 <script>
@@ -203,6 +210,32 @@ gl.useProgram(program);
 const loc={};['aPos','uOrigin','uRight','uUp','uForward','uAspect','uTanHalf','uPower','uIter','uTime','uSteps','uColorFreq','uLight','uMode','uPalette'].forEach(k=>loc[k]=gl.getUniformLocation(program,k));
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);const ap=gl.getAttribLocation(program,'aPos');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
 let yaw=2.8,pitch=.4,zoom=1.6,center=[0,0,0],drag=null,paused=false,frame=0,last=performance.now(),fps=0,frameTimes=[],benchUntil=0,quality=.7;
+const histories={cpu:[],gpu:[],ram:[]};
+const memoryAPI=performance&&performance.memory;
+function addSample(key,value){if(!Number.isFinite(value))return;histories[key].push(value);if(histories[key].length>90)histories[key].shift();}
+function paintGraph(id,key,maxValue){
+ const c=$(id),ctx=c.getContext('2d'),a=histories[key],w=c.width,h=c.height;
+ ctx.clearRect(0,0,w,h);ctx.strokeStyle='#303548';ctx.lineWidth=1;
+ for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,h*i/4);ctx.lineTo(w,h*i/4);ctx.stroke();}
+ if(a.length<2)return;
+ ctx.beginPath();a.forEach((v,i)=>{const x=i/(89)*w,y=h-5-Math.min(1,v/maxValue)*(h-12);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+ ctx.strokeStyle=key==='cpu'?'#67d8ff':key==='gpu'?'#a991ff':'#70e0b0';ctx.lineWidth=3;ctx.stroke();
+}
+function updateMonitors(dt){
+ const cpu=Math.min(100,dt/16.67*100);
+ $('cpuNow').textContent=cpu.toFixed(0)+'%';
+ addSample('cpu',cpu);
+ // WebGL command submission duration is a CPU-side proxy, not GPU execution time.
+ const submit=lastSubmitMs;
+ $('gpuNow').textContent=submit.toFixed(2)+' ms';
+ addSample('gpu',submit);
+ if(memoryAPI&&Number.isFinite(memoryAPI.usedJSHeapSize)){
+  const mb=memoryAPI.usedJSHeapSize/1048576;
+  $('ramNow').textContent=mb.toFixed(1)+' MB';addSample('ram',mb);
+ }else{$('ramNow').textContent='Not exposed';}
+ paintGraph('cpuGraph','cpu',100);paintGraph('gpuGraph','gpu',Math.max(8,...histories.gpu));paintGraph('ramGraph','ram',Math.max(32,...histories.ram));
+}
+let lastSubmitMs=0;
 const presets=['Original BM','Mandelbulb 6','Mandelbulb 10','Trigonometric field','Folded cube field','Julia bulb'];
 const loadProfiles={low:{steps:180,quality:.45,iters:4},balanced:{steps:420,quality:.7,iters:5},high:{steps:640,quality:.9,iters:7},ultra:{steps:880,quality:1.15,iters:10}};
 $('loadMode').addEventListener('change',()=>{const mode=$('loadMode').value,p=loadProfiles[mode];$('modeLabel').textContent=mode.toUpperCase();$('steps').value=p.steps;$('quality').value=p.quality;$('iters').value=p.iters;updateValues();toast(mode.toUpperCase()+' rendering enabled');});
@@ -226,12 +259,12 @@ function draw(now){
  gl.uniform1f(loc.uAspect,w/h);gl.uniform1f(loc.uTanHalf,.72);gl.uniform1f(loc.uPower,+$('power').value);gl.uniform1f(loc.uIter,+$('iters').value);
  gl.uniform1f(loc.uTime,now*.001);gl.uniform1f(loc.uSteps,+$('steps').value);gl.uniform1f(loc.uColorFreq,+$('colorSpeed').value);gl.uniform1f(loc.uLight,+$('light').value);
  gl.uniform1i(loc.uMode,+$('preset').value);gl.uniform1i(loc.uPalette,+$('palette').value);
- gl.drawArrays(gl.TRIANGLES,0,6);
+ const submitStart=performance.now();gl.drawArrays(gl.TRIANGLES,0,6);lastSubmitMs=performance.now()-submitStart;
 }
 function loop(now){
  if(!paused){if($('rotate').checked&&!drag)yaw+=.0025;draw(now);}
  const dt=now-last;last=now;frame++;frameTimes.push(dt);if(frameTimes.length>60)frameTimes.shift();
- if(now-(window._fpsAt||0)>500){fps=Math.round(1000/(frameTimes.reduce((a,b)=>a+b,0)/Math.max(1,frameTimes.length)));$('fps').textContent=fps+' FPS';$('fps2').textContent=fps;$('frame').textContent=(dt||0).toFixed(1)+' ms';$('ms2').textContent=(dt||0).toFixed(1)+' ms';window._fpsAt=now;}
+ if(now-(window._fpsAt||0)>500){updateMonitors(dt);fps=Math.round(1000/(frameTimes.reduce((a,b)=>a+b,0)/Math.max(1,frameTimes.length)));$('fps').textContent=fps+' FPS';$('fps2').textContent=fps;$('frame').textContent=(dt||0).toFixed(1)+' ms';$('ms2').textContent=(dt||0).toFixed(1)+' ms';window._fpsAt=now;}
  if(benchUntil&&now>benchUntil){benchUntil=0;$('bench').textContent='15s TEST';toast('Test finished · '+fps+' FPS average window');}
  requestAnimationFrame(loop);
 }
