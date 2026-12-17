@@ -64,15 +64,15 @@ select{width:100%}
     <option value="5">Julia bulb</option>
   </select></div>
   <div class="control"><div class="control-head"><label for="power">Power</label><span class="value" id="powerV">8.0</span></div><input id="power" type="range" min="2" max="14" step=".1" value="8"></div>
-  <div class="control"><div class="control-head"><label for="iters">Iterations</label><span class="value" id="itersV">5</span></div><input id="iters" type="range" min="2" max="10" step="1" value="5"></div>
+  <div class="control"><div class="control-head"><label for="iters">Iterations</label><span class="value" id="itersV">5</span></div><input id="iters" type="range" min="2" max="10" step="1" value="2"></div>
   <h2>Appearance</h2>
   <div class="control"><div class="control-head"><span>Color map</span></div><select id="palette"><option value="0">Rainbow / original</option><option value="1">Electric blue</option><option value="2">Inferno</option><option value="3">Acid green</option><option value="4">Ice / violet</option><option value="5">Monochrome</option></select></div>
   <div class="control"><div class="control-head"><label for="colorSpeed">Color frequency</label><span class="value" id="colorSpeedV">10.0</span></div><input id="colorSpeed" type="range" min="1" max="24" step=".5" value="10"></div>
   <div class="control"><div class="control-head"><label for="light">Lighting</label><span class="value" id="lightV">1.0</span></div><input id="light" type="range" min=".2" max="2" step=".05" value="1"></div>
   <h2>Rendering</h2>
-  <div class="control"><div class="control-head"><label for="steps">Ray samples</label><span class="value" id="stepsV">420</span></div><input id="steps" type="range" min="160" max="900" step="20" value="420"></div>
-  <div class="control"><div class="control-head"><label for="quality">Resolution scale</label><span class="value" id="qualityV">0.70×</span></div><input id="quality" type="range" min=".35" max="1.25" step=".05" value=".7"></div>
-  <label class="switch"><span>Auto rotate</span><input id="rotate" type="checkbox" checked></label>
+  <div class="control"><div class="control-head"><label for="steps">Ray samples</label><span class="value" id="stepsV">420</span></div><input id="steps" type="range" min="80" max="900" step="20" value="120"></div>
+  <div class="control"><div class="control-head"><label for="quality">Resolution scale</label><span class="value" id="qualityV">0.70×</span></div><input id="quality" type="range" min=".25" max="1.25" step=".05" value=".35"></div>
+  <label class="switch"><span>Auto rotate</span><input id="rotate" type="checkbox"></label>
   <label class="switch"><span>Show performance HUD</span><input id="showStats" type="checkbox" checked></label>
   <h2>Overload test</h2>
   <div class="control"><div class="control-head"><span>Extra render passes</span><span class="value" id="burstV">2</span></div><input id="burst" type="range" min="1" max="3" step="1" value="2"></div>
@@ -224,7 +224,7 @@ try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,v
 gl.useProgram(program);
 const loc={};['aPos','uOrigin','uRight','uUp','uForward','uAspect','uTanHalf','uPower','uIter','uTime','uSteps','uColorFreq','uLight','uMode','uPalette'].forEach(k=>loc[k]=gl.getUniformLocation(program,k));
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);const ap=gl.getAttribLocation(program,'aPos');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
-let yaw=2.8,pitch=.4,zoom=1.6,center=[0,0,0],drag=null,paused=false,frame=0,last=performance.now(),fps=0,frameTimes=[],benchUntil=0,quality=.7,overloadUntil=0,extraPasses=0;
+let yaw=2.8,pitch=.4,zoom=2.6,center=[0,0,0],drag=null,paused=false,frame=0,last=performance.now(),fps=0,frameTimes=[],benchUntil=0,quality=.7,overloadUntil=0,extraPasses=0;
 const histories={cpu:[],gpu:[],ram:[]};
 const memoryAPI=performance&&performance.memory;
 function addSample(key,value){if(!Number.isFinite(value))return;histories[key].push(value);if(histories[key].length>90)histories[key].shift();}
@@ -252,7 +252,7 @@ function updateMonitors(dt){
 }
 let lastSubmitMs=0;
 const presets=['Original BM','Mandelbulb 6','Mandelbulb 10','Trigonometric field','Folded cube field','Julia bulb'];
-const loadProfiles={low:{steps:180,quality:.45,iters:4},balanced:{steps:420,quality:.7,iters:5},high:{steps:640,quality:.9,iters:7},ultra:{steps:880,quality:1.15,iters:10}};
+const loadProfiles={low:{steps:120,quality:.35,iters:2},balanced:{steps:260,quality:.55,iters:4},high:{steps:480,quality:.75,iters:6},ultra:{steps:720,quality:.95,iters:8}};
 $('loadMode').addEventListener('change',()=>{const mode=$('loadMode').value,p=loadProfiles[mode];$('modeLabel').textContent=mode.toUpperCase();$('steps').value=p.steps;$('quality').value=p.quality;$('iters').value=p.iters;updateValues();toast(mode.toUpperCase()+' rendering enabled');});
 function camera(){
  const cp=Math.cos(pitch),sp=Math.sin(pitch),sy=Math.sin(yaw),cy=Math.cos(yaw);
@@ -261,7 +261,7 @@ function camera(){
  return {origin,right,up,forward};
 }
 function resize(){
- const dpr=Math.min(devicePixelRatio||1,2),scale=quality*dpr;
+ const dpr=Math.min(devicePixelRatio||1,1.25),scale=quality*dpr;
  const rect=canvas.getBoundingClientRect();
  const w=Math.max(1,Math.floor(rect.width*scale)),h=Math.max(1,Math.floor(rect.height*scale));
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
@@ -279,7 +279,7 @@ function draw(now){
  lastSubmitMs=performance.now()-submitStart;
 }
 function loop(now){
- if(!paused){if($('rotate').checked&&!drag)yaw+=.0025;draw(now);}
+ if(!paused){if($('rotate').checked&&!drag)yaw+=.0015;draw(now);}
  const dt=now-last;last=now;frame++;frameTimes.push(dt);if(frameTimes.length>60)frameTimes.shift();
  if(now-(window._fpsAt||0)>500){updateMonitors(dt);fps=Math.round(1000/(frameTimes.reduce((a,b)=>a+b,0)/Math.max(1,frameTimes.length)));$('fps').textContent=fps+' FPS';$('fps2').textContent=fps;$('frame').textContent=(dt||0).toFixed(1)+' ms';$('ms2').textContent=(dt||0).toFixed(1)+' ms';window._fpsAt=now;}
  if(benchUntil&&now>benchUntil){benchUntil=0;$('bench').textContent='15s TEST';toast('Test finished · '+fps+' FPS average window');}
