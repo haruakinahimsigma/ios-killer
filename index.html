@@ -78,6 +78,12 @@ select{width:100%}
   <div class="control"><div class="control-head"><span>Extra render passes</span><span class="value" id="burstV">2</span></div><input id="burst" type="range" min="1" max="3" step="1" value="2"></div>
   <div class="row"><button id="overload" class="primary">10s OVERLOAD</button><button id="kill" style="background:#7c202b;border-color:#b94b59">KILL SWITCH</button></div>
   <div class="note">Local-only graphics benchmark. Limited to 3 extra passes and automatically stops after 10 seconds. Kill Switch immediately stops the test and pauses rendering.</div>
+  <h2>System monitor</h2>
+  <div class="monitor-grid">
+    <div class="monitor"><div class="monitor-head"><b>CPU · frame budget</b><strong id="cpuNow">--</strong></div><canvas id="cpuGraph" width="280" height="58"></canvas><small>Estimated from frame time; not system CPU utilization.</small></div>
+    <div class="monitor"><div class="monitor-head"><b>GPU · submit time</b><strong id="gpuNow">--</strong></div><canvas id="gpuGraph" width="280" height="58"></canvas><small>WebGL command submission proxy; not GPU execution time.</small></div>
+    <div class="monitor"><div class="monitor-head"><b>RAM · JS heap</b><strong id="ramNow">--</strong></div><canvas id="ramGraph" width="280" height="58"></canvas><small>Browser JavaScript heap only, when exposed.</small></div>
+  </div>
   <h2>Performance</h2>
   <div class="stats">
     <div class="stat"><small>FPS</small><strong id="fps2">--</strong></div>
@@ -282,7 +288,10 @@ $('preset').addEventListener('change',()=>{const n=+$('preset').value;const powe
 $('toggle').onclick=()=>{$('panel').classList.toggle('closed');$('toggle').textContent=$('panel').classList.contains('closed')?'CONFIG':'HIDE';};
 $('reset').onclick=()=>{yaw=2.8;pitch=.4;zoom=1.6;center=[0,0,0];toast('View reset');};
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'RESUME':'PAUSE';};
-$('bench').onclick=()=>{benchUntil=performance.now()+15000;$('bench').textContent='RUNNING…';toast('15-second performance sample started');};\n $('burst').oninput=e=>$('burstV').textContent=e.target.value;\n $('overload').onclick=()=>{paused=false;$('pause').textContent='PAUSE';extraPasses=+$('burst').value;overloadUntil=performance.now()+10000;$('overload').textContent='RUNNING…';toast('Local overload test · auto-stop in 10 seconds');};\n $('kill').onclick=()=>{overloadUntil=0;extraPasses=0;benchUntil=0;paused=true;$('pause').textContent='RESUME';$('overload').textContent='10s OVERLOAD';gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);toast('KILL SWITCH · rendering stopped');};
+$('bench').onclick=()=>{benchUntil=performance.now()+15000;$('bench').textContent='RUNNING…';toast('15-second performance sample started');};
+ $('burst').oninput=e=>$('burstV').textContent=e.target.value;
+ $('overload').onclick=()=>{paused=false;$('pause').textContent='PAUSE';extraPasses=+$('burst').value;overloadUntil=performance.now()+10000;$('overload').textContent='RUNNING…';toast('Local overload test · auto-stop in 10 seconds');};
+ $('kill').onclick=()=>{overloadUntil=0;extraPasses=0;benchUntil=0;paused=true;$('pause').textContent='RESUME';$('overload').textContent='10s OVERLOAD';gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);toast('KILL SWITCH · rendering stopped');};
 $('showStats').onchange=e=>{$('hud').style.display=e.target.checked?'flex':'none';};
 canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;yaw+=dx*.004;pitch=Math.max(-1.48,Math.min(1.48,pitch+dy*.004));drag.x=e.clientX;drag.y=e.clientY;});
